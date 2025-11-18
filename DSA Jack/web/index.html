@@ -1,0 +1,265 @@
+﻿<!--
+ ============================================================================
+ FILE: index.html
+ 
+ PURPOSE:
+   Main web interface for interactive maze drawing and algorithm visualization.
+   Provides UI for creating mazes and running DFS/BFS/A* algorithms.
+ 
+ STRUCTURE:
+   - Header: Title and description
+   - Left Panel: Controls (maze creation, tools, algorithm buttons, speed)
+   - Center: Interactive maze canvas (clickable grid)
+   - Right Panel: Results display (path length, nodes explored, stats)
+ 
+ USER INTERACTIONS:
+   1. Create maze: Set dimensions and generate grid
+   2. Draw tools: Add walls, set start/end positions
+   3. Run algorithms: Click DFS/BFS/A* buttons
+   4. Animation: Watch algorithm explore maze in real-time
+   5. Results: View statistics and performance
+ 
+ CONNECTED TO:
+   - style.css: Visual styling
+   - script.js: All interactive functionality and API calls
+   - server.js: Sends maze data, receives algorithm results
+ ============================================================================
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maze Solver Visualization</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="main-title">Maze Solver Visualization</h1>
+                <p class="subtitle">Interactive pathfinding algorithm visualizer</p>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <div class="content-wrapper">
+            <!-- Left Control Panel -->
+            <aside class="control-panel">
+                <!-- Draw Maze Section -->
+                <div class="panel-section">
+                    <h3 class="section-title">
+                        <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                            <path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>
+                        </svg>
+                        Draw Maze
+                    </h3>
+                    <div class="input-row">
+                        <div class="input-field">
+                            <label for="rows">Rows</label>
+                            <input type="number" id="rows" min="5" max="40" value="10">
+                        </div>
+                        <div class="input-field">
+                            <label for="cols">Columns</label>
+                            <input type="number" id="cols" min="5" max="40" value="10">
+                        </div>
+                    </div>
+                    <button id="createMaze" class="btn btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        Create Grid
+                    </button>
+                </div>
+
+                <!-- Drawing Tools Section -->
+                <div class="panel-section">
+                    <h3 class="section-title">
+                        <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+                            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+                            <path d="M2 2l7.586 7.586"/>
+                        </svg>
+                        Drawing Tools
+                    </h3>
+                    <div class="tool-grid">
+                        <button class="tool-card active" data-tool="wall">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="4" y="4" width="16" height="16" rx="2"/>
+                            </svg>
+                            <span>Wall</span>
+                        </button>
+                        <button class="tool-card" data-tool="path">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="4" y="4" width="16" height="16" rx="2"/>
+                            </svg>
+                            <span>Path</span>
+                        </button>
+                        <button class="tool-card" data-tool="start">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <circle cx="12" cy="12" r="8"/>
+                            </svg>
+                            <span>Start</span>
+                        </button>
+                        <button class="tool-card" data-tool="end">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                            <span>End</span>
+                        </button>
+                    </div>
+                    <p class="instruction">Click and drag to draw on the canvas</p>
+                </div>
+
+                <!-- Solve Section -->
+                <div class="panel-section">
+                    <h3 class="section-title">
+                        <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                        </svg>
+                        Solve
+                    </h3>
+                    <div class="algo-buttons">
+                        <button id="runDFS" class="algo-btn">
+                            <span class="algo-label">DFS</span>
+                            <span class="algo-desc">Depth First</span>
+                        </button>
+                        <button id="runBFS" class="algo-btn">
+                            <span class="algo-label">BFS</span>
+                            <span class="algo-desc">Breadth First</span>
+                        </button>
+                        <button id="runAStar" class="algo-btn">
+                            <span class="algo-label">A*</span>
+                            <span class="algo-desc">Heuristic</span>
+                        </button>
+                    </div>
+                    <div class="speed-control">
+                        <label for="speed">Animation Speed</label>
+                        <input type="range" id="speed" min="1" max="100" value="50">
+                        <div class="speed-labels">
+                            <span>Slow</span>
+                            <span>Fast</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Save/Load Section -->
+                <div class="panel-section">
+                    <h3 class="section-title">
+                        <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                            <polyline points="17 21 17 13 7 13 7 21"/>
+                            <polyline points="7 3 7 8 15 8"/>
+                        </svg>
+                        Save & Load
+                    </h3>
+                    <div class="save-load-buttons">
+                        <button id="saveMaze" class="btn btn-secondary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                            </svg>
+                            Save Maze
+                        </button>
+                        <button id="loadMaze" class="btn btn-secondary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                            </svg>
+                            Load Maze
+                        </button>
+                    </div>
+                    <input type="file" id="fileInput" accept=".json" style="display: none;">
+                </div>
+
+                <!-- Compare Section -->
+                <div class="panel-section">
+                    <h3 class="section-title">
+                        <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="20" x2="18" y2="10"/>
+                            <line x1="12" y1="20" x2="12" y2="4"/>
+                            <line x1="6" y1="20" x2="6" y2="14"/>
+                        </svg>
+                        Compare All
+                    </h3>
+                    <button id="compareAll" class="btn btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                        </svg>
+                        Run All & Compare
+                    </button>
+                </div>
+
+                <!-- Data Structures Section -->
+                <div class="panel-section info-box">
+                    <h3 class="section-title">
+                        <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                        </svg>
+                        Data Structures
+                    </h3>
+                    <div class="ds-list">
+                        <div class="ds-item">
+                            <span class="ds-name">DFS</span>
+                            <span class="ds-type">Stack</span>
+                        </div>
+                        <div class="ds-item">
+                            <span class="ds-name">BFS</span>
+                            <span class="ds-type">Queue</span>
+                        </div>
+                        <div class="ds-item">
+                            <span class="ds-name">A*</span>
+                            <span class="ds-type">Priority Queue</span>
+                        </div>
+                        <div class="ds-item">
+                            <span class="ds-name">Graph</span>
+                            <span class="ds-type">Grid</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Canvas Area -->
+            <main class="canvas-area">
+                <div class="canvas-header">
+                    <h2 id="mazeTitle" class="canvas-title">Draw Your Maze</h2>
+                    <div class="canvas-info">
+                        <div class="legend-item">
+                            <div class="legend-dot start-color"></div>
+                            <span>Start</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot end-color"></div>
+                            <span>End</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot visited-color"></div>
+                            <span>Explored</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot path-color"></div>
+                            <span>Path</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="canvas-container">
+                    <div id="mazeCanvas" class="maze-canvas"></div>
+                </div>
+
+                <!-- Results Panel -->
+                <div id="resultsPanel" class="results-card" style="display: none;">
+                    <h3 class="results-title">Results</h3>
+                    <div id="resultsContent" class="results-grid"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
